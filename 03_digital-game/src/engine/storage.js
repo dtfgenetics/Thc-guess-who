@@ -63,6 +63,13 @@ export function isValidSavedSession(session) {
 function isValidSessionPayload(session) {
   if (!session || typeof session !== 'object') return false;
   if (!ALLOWED_MODES.has(session.mode)) return false;
+  if (session.result != null && (!isPlainObject(session.result) ||
+    !['win', 'suspectCorrect', 'itemCorrect'].every(key => typeof session.result[key] === 'boolean') ||
+    session.result.win !== (session.result.suspectCorrect && session.result.itemCorrect))) return false;
+  if (session.latestClue != null && !isHistory([session.latestClue], session.latestClue.player)) return false;
+  for (const key of ['selectedSuspectId', 'selectedItemId']) {
+    if (session[key] != null && typeof session[key] !== 'string') return false;
+  }
   if (!isPlainObject(session.roundState)) return false;
   if (session.roundState.mode !== session.mode) return false;
   if (!isPlainObject(session.roundState.mysteries)) return false;
@@ -74,23 +81,48 @@ function isValidSessionPayload(session) {
     if (!DUEL_PLAYERS.includes(session.roundState.activePlayer)) return false;
     return DUEL_PLAYERS.every((player) =>
       isMystery(session.roundState.mysteries[player]) &&
-      Array.isArray(session.roundState.eliminatedByPlayer[player]) &&
-      Array.isArray(session.roundState.eliminatedItemsByPlayer[player]) &&
-      Array.isArray(session.roundState.historyByPlayer[player])
+      isIdList(session.roundState.eliminatedByPlayer[player]) &&
+      isIdList(session.roundState.eliminatedItemsByPlayer[player]) &&
+      isHistory(session.roundState.historyByPlayer[player], player)
     );
   }
 
   if (session.roundState.activePlayer !== ACTIVE_PLAYER_BY_MODE[session.mode]) return false;
   return (
     isMystery(session.roundState.mysteries.shared) &&
-    Array.isArray(session.roundState.eliminatedByPlayer.shared) &&
-    Array.isArray(session.roundState.eliminatedItemsByPlayer.shared) &&
-    Array.isArray(session.roundState.historyByPlayer.shared)
+    isIdList(session.roundState.eliminatedByPlayer.shared) &&
+    isIdList(session.roundState.eliminatedItemsByPlayer.shared) &&
+    isHistory(session.roundState.historyByPlayer.shared, session.roundState.activePlayer)
   );
 }
 
 function isMystery(mystery) {
-  return Boolean(mystery?.suspect?.id && mystery?.item?.id);
+  return isEntity(mystery?.suspect) && isEntity(mystery?.item);
+}
+
+function isEntity(entity) {
+  return isPlainObject(entity) && isId(entity.id) &&
+    typeof entity.name === 'string' && isPlainObject(entity.traits) &&
+    Object.values(entity.traits).every(value => typeof value === 'boolean');
+}
+
+function isId(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isIdList(value) {
+  return Array.isArray(value) && value.every(isId) && new Set(value).size === value.length;
+}
+
+function isHistory(value, player) {
+  return Array.isArray(value) && value.every(entry =>
+    isPlainObject(entry) && isPlainObject(entry.question) &&
+    isId(entry.question.id) && typeof entry.question.text === 'string' &&
+    typeof entry.question.category === 'string' &&
+    typeof entry.answer === 'boolean' &&
+    entry.answerLabel === (entry.answer ? 'Yes' : 'No') &&
+    entry.player === player
+  ) && new Set(value.map(entry => entry.question.id)).size === value.length;
 }
 
 function isPlainObject(value) {
