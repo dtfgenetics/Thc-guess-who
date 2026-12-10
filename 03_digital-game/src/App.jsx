@@ -367,7 +367,7 @@ export default function App() {
   }
 
   function handleAccuse() {
-    if (!selectedSuspectId || !selectedItemId) return;
+    if (result || !selectedSuspect || !selectedItem) return;
     setResult(makeAccusation(targetMystery, selectedSuspectId, selectedItemId));
     setAccusationOpen(false);
   }
@@ -457,7 +457,7 @@ export default function App() {
           <strong>{questionHistory.length}</strong>
         </div>
         {roundState.mode === 'duel' ? (
-          <button type="button" className="pass-button" onClick={nextDuelTurn}>
+          <button type="button" className="pass-button" disabled={Boolean(result)} onClick={nextDuelTurn}>
             End turn <span>→ Pass device</span>
           </button>
         ) : null}
@@ -487,6 +487,7 @@ export default function App() {
                   <button
                     type="button"
                     className="suspect-main"
+                    disabled={Boolean(result)}
                     aria-pressed={eliminated}
                     onClick={() => handleToggleSuspect(suspect.id)}
                   >
@@ -622,6 +623,7 @@ export default function App() {
                     type="button"
                     className={`evidence-card ${eliminated ? 'is-eliminated' : ''}`}
                     aria-pressed={eliminated}
+                    disabled={Boolean(result)}
                     onClick={() => handleToggleItem(item.id)}
                   >
                     <span className="evidence-icon" aria-hidden="true">{meta.icon}</span>
@@ -643,7 +645,7 @@ export default function App() {
             </div>
             {questionHistory.length ? (
               <ol>
-                {[...questionHistory].reverse().slice(0, 8).map((entry, index) => (
+                {[...questionHistory].reverse().map((entry, index) => (
                   <li key={`${entry.question.id}-${entry.player}-${index}`}>
                     <span className={entry.answer ? 'yes' : 'no'}>{entry.answerLabel}</span>
                     <p>{entry.question.text}</p>
@@ -766,7 +768,7 @@ export default function App() {
             <button
               type="button"
               className="lock-accusation"
-              disabled={!selectedSuspectId || !selectedItemId}
+              disabled={Boolean(result) || !selectedSuspect || !selectedItem}
               onClick={handleAccuse}
             >
               LOCK ACCUSATION
