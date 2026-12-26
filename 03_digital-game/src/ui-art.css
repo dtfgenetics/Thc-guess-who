@@ -55,9 +55,12 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 .lock-accusation,
 .pass-button {
   background-image: var(--wti-primary-button-normal, none);
+  background-color: #c3ee63;
   background-position: center;
   background-repeat: no-repeat;
   background-size: 100% 100%;
+  color: #09140c;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
 }
 
 .accusation-launch:hover,
@@ -65,6 +68,7 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 .lock-accusation:not(:disabled):hover,
 .pass-button:hover {
   background-image: var(--wti-primary-button-hover, var(--wti-primary-button-normal, none));
+  background-color: #d6fb82;
 }
 
 .accusation-launch:active,
@@ -72,6 +76,7 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 .lock-accusation:not(:disabled):active,
 .pass-button:active {
   background-image: var(--wti-primary-button-pressed, var(--wti-primary-button-normal, none));
+  background-color: #a8d84b;
   transform: translateY(1px);
 }
 
@@ -80,7 +85,10 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 .lock-accusation:disabled,
 .pass-button:disabled {
   background-image: var(--wti-primary-button-disabled, none);
-  opacity: 0.72;
+  background-color: #1c2920;
+  color: #8b9a8b;
+  opacity: 0.88;
+  box-shadow: none;
 }
 
 .mode-pills button.is-active {
@@ -88,7 +96,9 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
   background-position: center;
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  background-color: transparent;
+  background-color: #c9f46d;
+  color: #09140c;
+  box-shadow: 0 4px 14px rgba(201, 244, 109, 0.2);
 }
 
 .hud-block {
@@ -96,6 +106,7 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
   background-position: center;
   background-repeat: no-repeat;
   background-size: 100% 100%;
+  background-color: #0c1911;
 }
 
 .clue-answer {
@@ -128,6 +139,7 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 }
 
 .case-resolution {
+  background-color: #0d1c13;
   background-position: center;
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -135,10 +147,12 @@ html[data-wti-ui-art-status="loading"] .section-title-row::before {
 
 .case-resolution.is-win {
   background-image: var(--wti-resolution-frame-win, none);
+  background-color: #0d1c13;
 }
 
 .case-resolution.is-loss {
   background-image: var(--wti-resolution-frame-loss, none);
+  background-color: #1f0f0e;
 }
 
 html[data-wti-ui-art-status="partial"] .suspect-card::before,

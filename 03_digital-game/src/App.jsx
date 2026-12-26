@@ -20,6 +20,12 @@ import {
 } from './engine/gameEngine.js';
 import { validateGameData } from './engine/validateData.js';
 import { loadSavedGame, saveGame } from './engine/storage.js';
+import { triggerFeedback } from './engine/feedback.js';
+import {
+  buildWhoTookItSnapshot,
+  clearWhoTookItSnapshot,
+  publishWhoTookItSnapshot
+} from './engine/stateSnapshot.js';
 
 const PLAYER_IDS = ['Player 1', 'Player 2'];
 const QUESTION_CATEGORIES = [...new Set(questions.map((question) => question.category))];
@@ -122,7 +128,8 @@ function avatarStyle(suspect) {
   const number = Number.parseInt(suspect.id.replace(/\D/g, ''), 10) || 1;
   return {
     '--avatar-hue': `${(number * 47) % 360}`,
-    '--avatar-tilt': `${((number % 7) - 3) * 1.4}deg`
+    '--avatar-tilt': `${((number % 5) - 2) * 0.45}deg`,
+    '--card-index': `${number - 1}`
   };
 }
 
@@ -184,6 +191,51 @@ export default function App() {
       latestClue
     });
   }, [mode, roundState, selectedSuspectId, selectedItemId, result, questionCategory, latestClue]);
+
+  useEffect(() => {
+    const snapshot = buildWhoTookItSnapshot({
+      mode,
+      roundState,
+      suspects,
+      items,
+      questions,
+      selectedSuspectId,
+      selectedItemId,
+      inspectedSuspectId,
+      accusationOpen,
+      questionCategory,
+      latestClue,
+      result,
+      targetMystery
+    });
+    publishWhoTookItSnapshot(snapshot);
+  }, [
+    mode,
+    roundState,
+    selectedSuspectId,
+    selectedItemId,
+    inspectedSuspectId,
+    accusationOpen,
+    questionCategory,
+    latestClue,
+    result,
+    targetMystery
+  ]);
+
+  useEffect(() => () => clearWhoTookItSnapshot(), []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncVisibility = () => {
+      root.dataset.wtiVisibility = document.hidden ? 'hidden' : 'visible';
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility);
+      delete root.dataset.wtiVisibility;
+    };
+  }, []);
 
   useEffect(() => {
     if (!inspectedSuspect) return undefined;
@@ -322,12 +374,14 @@ export default function App() {
       player: roundState.activePlayer
     };
 
+    triggerFeedback(answer ? 'clueYes' : 'clueNo');
     setLatestClue(entry);
     updatePlayerSlice('historyByPlayer', [...questionHistory, entry]);
   }
 
   function handleToggleSuspect(suspectId) {
     if (result) return;
+    triggerFeedback('tap');
     updatePlayerSlice('eliminatedByPlayer', toggleEliminated(eliminatedIds, suspectId));
   }
 
@@ -345,6 +399,7 @@ export default function App() {
 
   function handleToggleItem(itemId) {
     if (result) return;
+    triggerFeedback('tap');
     updatePlayerSlice('eliminatedItemsByPlayer', toggleEliminated(eliminatedItemIds, itemId));
   }
 
@@ -368,8 +423,40 @@ export default function App() {
 
   function handleAccuse() {
     if (result || !selectedSuspect || !selectedItem) return;
-    setResult(makeAccusation(targetMystery, selectedSuspectId, selectedItemId));
+    const outcome = makeAccusation(targetMystery, selectedSuspectId, selectedItemId);
+    triggerFeedback(outcome.win ? 'win' : 'loss');
+    setResult(outcome);
     setAccusationOpen(false);
+  }
+
+  function handleGridKeyDown(event, index) {
+    const key = event.key;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return;
+    const grid = event.currentTarget.closest('.suspect-grid');
+    if (!grid) return;
+    const cards = [...grid.querySelectorAll('.suspect-main')];
+    const style = window.getComputedStyle(grid);
+    const cols = Math.max(1, style.gridTemplateColumns.split(/\s+/).filter(Boolean).length);
+    let nextIndex = index;
+    if (key === 'ArrowRight') nextIndex = Math.min(cards.length - 1, index + 1);
+    if (key === 'ArrowLeft') nextIndex = Math.max(0, index - 1);
+    if (key === 'ArrowDown') nextIndex = Math.min(cards.length - 1, index + cols);
+    if (key === 'ArrowUp') nextIndex = Math.max(0, index - cols);
+    if (nextIndex !== index) {
+      event.preventDefault();
+      cards[nextIndex]?.focus();
+    }
+  }
+
+  function handleCategoryKeyDown(event, index) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (index + delta + QUESTION_CATEGORIES.length) % QUESTION_CATEGORIES.length;
+    const nextCategory = QUESTION_CATEGORIES[nextIndex];
+    setQuestionCategory(nextCategory);
+    const buttons = event.currentTarget.closest('.category-tabs')?.querySelectorAll('button');
+    buttons?.[nextIndex]?.focus();
   }
 
   function nextDuelTurn() {
@@ -406,6 +493,10 @@ export default function App() {
             <p className="kicker">A DTF cannabis mystery game</p>
             <h1>WHO <em>TOOK</em> IT?</h1>
             <p className="case-brief">The stash is short. The room is suspicious. Nobody remembers anything. Ask clean yes/no clues, cross off bad leads, and name the suspect <strong>and</strong> the missing item before the case goes cold.</p>
+            <div className="hero-actions">
+              <a className="hero-jump-link" href="#suspect-board-title">Inspect 5×5 wall <span aria-hidden="true">↓</span></a>
+              <a className="hero-jump-link is-subtle" href="#clue-deck-title">Jump to clue deck</a>
+            </div>
           </div>
           <div className="hero-stamp" aria-hidden="true">
             <span>OPEN</span>
@@ -474,7 +565,7 @@ export default function App() {
           </div>
 
           <div className="suspect-grid">
-            {suspects.map((suspect) => {
+            {suspects.map((suspect, index) => {
               const eliminated = eliminatedIds.includes(suspect.id);
               const lane = LANE_META[suspect.primaryLane] || { short: suspect.primaryLane, icon: '◇' };
               const portrait = suspectPortrait(suspect);
@@ -490,6 +581,7 @@ export default function App() {
                     disabled={Boolean(result)}
                     aria-pressed={eliminated}
                     onClick={() => handleToggleSuspect(suspect.id)}
+                    onKeyDown={(event) => handleGridKeyDown(event, index)}
                   >
                     <span className="dossier-topline">
                       <span className="coord">{suspect.coord}</span>
@@ -502,13 +594,13 @@ export default function App() {
                         <span className="avatar-body" />
                       </>}
                       <b>{initials(suspect.name)}</b>
+                      {eliminated ? <span className="eliminated-mark" aria-hidden="true"><span>RULED OUT</span></span> : null}
                     </span>
                     <span className="suspect-name">{suspect.name}</span>
                     <span className="suspect-quote">“{suspect.quote}”</span>
                     <span className="tag-row">
                       {suspect.publicTags.map((tag) => <i key={tag}>{tag}</i>)}
                     </span>
-                    {eliminated ? <span className="eliminated-mark" aria-hidden="true">×</span> : null}
                   </button>
                   <button
                     type="button"
@@ -533,7 +625,10 @@ export default function App() {
         </section>
 
         <aside className="detective-rail" aria-label="Detective tools">
-          <section className={`clue-reveal ${latestClue ? (latestClue.answer ? 'is-yes' : 'is-no') : ''}`}>
+          <section
+            key={latestClue ? `clue-${questionHistory.length}` : 'clue-idle'}
+            className={`clue-reveal ${latestClue ? (latestClue.answer ? 'is-yes is-stamped' : 'is-no is-stamped') : ''}`}
+          >
             <div className="rail-heading">
               <span>LIVE CLUE</span>
               <small>{latestClue ? `Clue ${questionHistory.length}` : 'Waiting for a question'}</small>
@@ -546,7 +641,13 @@ export default function App() {
               </>
             ) : (
               <div className="clue-empty">
-                <span aria-hidden="true">?</span>
+                <span className="clue-reticle" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" width="28" height="28" fill="none">
+                    <circle cx="21" cy="21" r="12" stroke="currentColor" strokeWidth="2.5" />
+                    <path d="M21 13v4M21 25v4M13 21h4M25 21h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+                    <path d="M30 30l9 9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                </span>
                 <p>Pick a clue below. The case only answers YES or NO.</p>
               </div>
             )}
@@ -571,7 +672,7 @@ export default function App() {
             />
 
             <div className="category-tabs" role="tablist" aria-label="Clue categories">
-              {QUESTION_CATEGORIES.map((category) => (
+              {QUESTION_CATEGORIES.map((category, index) => (
                 <button
                   key={category}
                   type="button"
@@ -579,6 +680,7 @@ export default function App() {
                   aria-selected={questionCategory === category}
                   className={questionCategory === category ? 'is-active' : ''}
                   onClick={() => setQuestionCategory(category)}
+                  onKeyDown={(event) => handleCategoryKeyDown(event, index)}
                 >
                   {category.replace(' / ', ' + ')}
                 </button>
@@ -782,6 +884,12 @@ export default function App() {
           <section ref={resolutionDialogRef} tabIndex={-1} className={`case-resolution ${result.win ? 'is-win' : 'is-loss'}`} role="dialog" aria-modal="true" aria-labelledby="resolution-title">
             <p className="resolution-kicker">CASE RESOLVED</p>
             <div className="resolution-seal" aria-hidden="true">{result.win ? '✓' : '×'}</div>
+            {suspectPortrait(targetMystery.suspect) ? (
+              <div className="resolution-culprit-card" aria-hidden="true">
+                <img src={suspectPortrait(targetMystery.suspect)} alt="" decoding="async" />
+                <span>{targetMystery.suspect.coord} · {targetMystery.suspect.name}</span>
+              </div>
+            ) : null}
             <h2 id="resolution-title">{result.win ? 'You caught the culprit.' : 'The case went cold.'}</h2>
             <p className="resolution-copy">
               {result.win

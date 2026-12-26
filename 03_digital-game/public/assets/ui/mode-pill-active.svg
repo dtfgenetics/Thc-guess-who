@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e1ff9c"/><stop offset=".28" stop-color="#c9f46d"/><stop offset="1" stop-color="#547c2f"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-opacity=".5"/></filter></defs><g filter="url(#s)"><rect x="19" y="29" width="562" height="120" rx="60" fill="#020704"/><rect x="30" y="40" width="540" height="98" rx="49" fill="url(#g)"/><rect x="44" y="54" width="512" height="70" rx="35" fill="#122217" fill-opacity=".34" stroke="#fff" stroke-opacity=".26" stroke-width="2"/><path d="M70 56h460" stroke="#fff" stroke-opacity=".23" stroke-width="9" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="pill-g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbff88"/>
+      <stop offset="100%" stop-color="#a8d84b"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="238" height="62" rx="31" fill="url(#pill-g)" stroke="#efffba" stroke-width="1.5"/>
+  <path d="M30 4h180" stroke="#ffffff" stroke-opacity="0.48" stroke-width="2" stroke-linecap="round"/>
+</svg>

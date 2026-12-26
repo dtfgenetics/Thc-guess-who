@@ -55,11 +55,18 @@ a {
   }
 
   .case-brief {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-    line-height: 1.45;
+    font-size: 0.9rem;
+    line-height: 1.48;
+  }
+
+  .hero-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+
+  .hero-jump-link {
+    font-size: 0.78rem;
+    padding-inline: 14px;
   }
 
   .mode-bar {
@@ -102,16 +109,31 @@ a {
 
   .detective-rail {
     gap: 9px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .clue-reveal,
   .question-deck,
   .evidence-locker,
   .history-panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
     padding: 13px;
   }
 
+  .best-lead-assist {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .best-lead-action {
+    white-space: nowrap;
+    padding-inline: 14px;
+  }
+
   .category-tabs {
+    max-width: 100%;
     scroll-snap-type: x proximity;
   }
 
@@ -121,10 +143,6 @@ a {
 }
 
 @media (max-width: 390px) {
-  .case-brief {
-    -webkit-line-clamp: 2;
-  }
-
   .suspect-main {
     min-height: 226px;
   }
@@ -214,8 +232,15 @@ a {
   }
 
   .eliminated-mark {
-    inset: 3px;
-    border-radius: 7px;
+    inset: 0;
+    border-radius: 6px;
+  }
+
+  .eliminated-mark > span {
+    padding: 2px 4px;
+    border-width: 1px;
+    font-size: .43rem;
+    letter-spacing: .04em;
   }
 
   /* The full accusation dock stays available; hiding the per-card quick button
