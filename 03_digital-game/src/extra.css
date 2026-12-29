@@ -152,7 +152,12 @@ body {
 .case-nav-actions,
 .mode-pills,
 .section-title-row,
-.accusation-dock {
+.accusation-dock,
+.case-workspace > *,
+.detective-rail,
+.detective-rail > *,
+.question-deck,
+.evidence-locker {
   min-width: 0;
 }
 
@@ -231,6 +236,7 @@ body {
   position: relative;
   z-index: 1;
   min-height: 46px;
+  flex-shrink: 0;
   border: 1px solid rgba(201, 244, 109, 0.38);
   border-radius: 11px;
   padding: 8px 12px;
@@ -290,20 +296,9 @@ body {
   filter: grayscale(1) brightness(0.75);
 }
 
-/* Approved Who Took It UI frame pack. These are decorative layers only;
-   gameplay labels, portrait alt text, and focus outlines stay native HTML/CSS. */
-:root {
-  --wti-ui-base: url("../assets/ui/suspect-card-frame-normal.webp");
-  --wti-ui-active: url("../assets/ui/suspect-card-frame-active.webp");
-  --wti-ui-eliminated: url("../assets/ui/suspect-card-frame-eliminated.webp");
-  --wti-evidence-frame: url("../assets/ui/evidence-frame-normal.webp");
-  --wti-evidence-active: url("../assets/ui/evidence-frame-active.webp");
-  --wti-question-active: url("../assets/ui/question-chip-active.webp");
-  --wti-question-disabled: url("../assets/ui/question-chip-disabled.webp");
-  --wti-modal-frame: url("../assets/ui/modal-frame.webp");
-  --wti-banner: url("../assets/ui/banner-empty.webp");
-}
-
+/* Approved Who Took It UI frame pack. Assets are injected solely via
+   UiArtEnhancer into CSS variables so esbuild does not emit duplicate media.
+   Gameplay labels, portrait alt text, and focus outlines stay native HTML/CSS. */
 .suspect-card {
   isolation: isolate;
 }
@@ -311,12 +306,12 @@ body {
 .suspect-card::before {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: 0;
   z-index: 3;
   pointer-events: none;
-  border-radius: 20px;
+  border-radius: inherit;
   background: var(--wti-ui-base) center / 100% 100% no-repeat;
-  opacity: 0.82;
+  opacity: 0.65;
 }
 
 .suspect-card:focus-within::before,
@@ -327,11 +322,10 @@ body {
 
 .suspect-card.is-eliminated::before {
   background-image: var(--wti-ui-eliminated);
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-.suspect-main,
-.accuse-chip {
+.suspect-main {
   position: relative;
   z-index: 2;
 }
@@ -344,18 +338,18 @@ body {
 .evidence-card::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: 0;
   z-index: 2;
   pointer-events: none;
   border-radius: inherit;
   background: var(--wti-evidence-frame) center / 100% 100% no-repeat;
-  opacity: 0.72;
+  opacity: 0.24;
 }
 
 .evidence-card:hover::after,
 .evidence-card:focus-within::after {
   background-image: var(--wti-evidence-active);
-  opacity: 0.9;
+  opacity: 0.48;
 }
 
 .question-list button {
@@ -370,13 +364,13 @@ body {
   z-index: -1;
   border-radius: inherit;
   background: var(--wti-question-active) center / 100% 100% no-repeat;
-  opacity: 0.18;
+  opacity: 0.12;
   pointer-events: none;
 }
 
 .question-list button:disabled::after {
   background-image: var(--wti-question-disabled);
-  opacity: 0.28;
+  opacity: 0.18;
 }
 
 .accusation-drawer,
@@ -389,12 +383,12 @@ body {
 .case-resolution::before {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: 26px;
+  border-radius: inherit;
   background: var(--wti-modal-frame) center / 100% 100% no-repeat;
-  opacity: 0.7;
+  opacity: 0.42;
 }
 
 .section-title-row {
@@ -405,11 +399,12 @@ body {
 .section-title-row::before {
   content: "";
   position: absolute;
-  inset: -10px -14px;
+  inset: -6px 0;
   z-index: -1;
   pointer-events: none;
   background: var(--wti-banner) center / 100% 100% no-repeat;
-  opacity: 0.26;
+  opacity: 0.08;
+  mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
 }
 
 @media (max-width: 620px) {
@@ -471,7 +466,11 @@ body {
   .accusation-drawer::before,
   .case-resolution::before,
   .section-title-row::before {
-    opacity: 0.55;
+    opacity: 0.22;
+  }
+
+  .section-title-row::before {
+    opacity: 0;
   }
 }
 
